@@ -1,8 +1,6 @@
 pragma solidity 0.4.18;
 
-import "./ERC20.sol";
-
-contract AtomicSwapEtherToERC20 {
+contract AtomicSwapEther {
 
   struct Swap {
     uint256 timestamp;
