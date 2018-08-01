@@ -1,6 +1,6 @@
 pragma solidity 0.4.24;
 
-contract AtomicSwap {
+contract RenExAtomicSwapper {
 
     /********** STRUCTS *****************************************************/
     struct Swap {
@@ -23,7 +23,7 @@ contract AtomicSwap {
     /********** Storage *****************************************************/
     mapping (bytes32 => Swap) private swaps;
     mapping (bytes32 => States) private swapStates;
-    mapping (bytes32 => bytes) public swapDetails;
+    mapping (bytes32 => uint256) public redeemedAt;
 
     /********** Events *****************************************************/
     event Open(bytes32 _swapID, address _withdrawTrader, bytes32 _secretLock);
@@ -35,7 +35,7 @@ contract AtomicSwap {
     @notice Throws if the swap is not invalid 
     */
     modifier onlyInvalidSwaps(bytes32 _swapID) {
-        require(swapStates[_swapID] == States.INVALID);
+        require(swapStates[_swapID] == States.INVALID, "swap opened previously");
         _;
     }
 
@@ -43,7 +43,7 @@ contract AtomicSwap {
     @notice Throws if the swap is not open 
     */
     modifier onlyOpenSwaps(bytes32 _swapID) {
-        require(swapStates[_swapID] == States.OPEN);
+        require(swapStates[_swapID] == States.OPEN, "swap not open");
         _;
     }
 
@@ -51,7 +51,7 @@ contract AtomicSwap {
     @notice Throws if the swap is not closed 
     */
     modifier onlyClosedSwaps(bytes32 _swapID) {
-        require(swapStates[_swapID] == States.CLOSED);
+        require(swapStates[_swapID] == States.CLOSED, "swap not redeemed");
         _;
     }
 
@@ -59,7 +59,7 @@ contract AtomicSwap {
     @notice Throws if the swap is not expirable 
     */
     modifier onlyExpirableSwaps(bytes32 _swapID) {
-        require(now >= swaps[_swapID].timelock);
+        require(now >= swaps[_swapID].timelock, "swap not expirable");
         _;
     }
     
@@ -67,7 +67,7 @@ contract AtomicSwap {
     @notice Throws if the secret key is not valid
     */
     modifier onlyWithSecretKey(bytes32 _swapID, bytes32 _secretKey) {
-        require(swaps[_swapID].secretLock == sha256(abi.encodePacked(_secretKey)));
+        require(swaps[_swapID].secretLock == sha256(abi.encodePacked(_secretKey)), "invalid secret");
         _;
     }
 
@@ -105,6 +105,7 @@ contract AtomicSwap {
         Swap memory swap = swaps[_swapID];
         swaps[_swapID].secretKey = _secretKey;
         swapStates[_swapID] = States.CLOSED;
+        redeemedAt[_swapID] = now;
 
         // Transfer the ETH funds from this contract to the withdrawing trader.
         swap.withdrawTrader.transfer(swap.value);
