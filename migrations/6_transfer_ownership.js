@@ -1,5 +1,4 @@
 // Dependencies
-const DarknodeRegistryStore = artifacts.require("DarknodeRegistryStore");
 const DarknodeRegistry = artifacts.require("DarknodeRegistry");
 const DarknodeRewardVault = artifacts.require("DarknodeRewardVault");
 const Orderbook = artifacts.require("Orderbook");
@@ -30,7 +29,7 @@ module.exports = async function (deployer, network, accounts) {
         const renExSettlement = await RenExSettlement.at(RenExSettlement.address);
 
         let newOwner = accounts[0];
-        if (network === "mainnet") {
+        if (/mainnet/.test(network)) {
             newOwner = config.OWNER_ADDRESS;
         }
 
